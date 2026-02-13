@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Turbo Tic-Tac-Toe</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Righteous&family=Nunito:wght@700;900&display=swap');
+
+      :root {
+        --ink: #f7f2ff;
+        --panel: rgba(10, 12, 34, 0.8);
+        --x: #ff5ca8;
+        --o: #50f0f7;
+        --line-x: linear-gradient(135deg, #ff7eb6 0%, #ffd166 100%);
+        --line-o: linear-gradient(135deg, #8de8ff 0%, #8de8b8 100%);
+        --button: rgba(12, 18, 34, 0.75);
+        --shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: 'Nunito', 'Trebuchet MS', sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 20% 10%, rgba(255, 124, 206, 0.25), transparent 42%),
+          radial-gradient(circle at 80% 20%, rgba(80, 240, 247, 0.2), transparent 36%),
+          linear-gradient(160deg, #1a0d2e 0%, #2b0c46 35%, #120d28 100%);
+        display: grid;
+        place-items: center;
+        padding: 2rem;
+      }
+
+      .wrap {
+        width: min(960px, 100%);
+        display: grid;
+        gap: 1rem;
+      }
+
+      .card {
+        backdrop-filter: blur(14px);
+        background: var(--panel);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 28px;
+        padding: 1.25rem;
+        box-shadow: var(--shadow);
+      }
+
+      header {
+        text-align: center;
+        margin-bottom: 0.8rem;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: 'Righteous', cursive;
+        font-weight: 400;
+        letter-spacing: 0.05em;
+        font-size: clamp(1.6rem, 5vw, 2.6rem);
+        background: linear-gradient(90deg, #ff8fce, #9af0ff, #a8ff99);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .subtitle {
+        margin: 0.5rem 0 0;
+        opacity: 0.9;
+        font-size: 0.98rem;
+      }
+
+      .hud {
+        display: grid;
+        gap: 0.6rem;
+        margin-bottom: 0.9rem;
+      }
+
+      .status {
+        font-size: 1.1rem;
+        min-height: 2.2rem;
+        display: grid;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-family: 'Righteous', cursive;
+        letter-spacing: 0.03em;
+      }
+
+      .scores {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.6rem;
+      }
+
+      .pill {
+        border-radius: 999px;
+        padding: 0.7rem 0.6rem;
+        background: rgba(15, 19, 40, 0.7);
+        text-align: center;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        font-size: 0.9rem;
+      }
+
+      .pill strong {
+        display: block;
+        font-size: 1.1rem;
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.9rem;
+      }
+
+      .cell {
+        aspect-ratio: 1;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 22px;
+        background: linear-gradient(160deg, rgba(21, 25, 55, 0.92), rgba(17, 22, 52, 0.65));
+        cursor: pointer;
+        color: transparent;
+        font-size: clamp(2.4rem, 12vw, 4.1rem);
+        font-family: 'Righteous', cursive;
+        line-height: 1;
+        font-weight: 400;
+        transition: transform 140ms ease, box-shadow 180ms ease, border-color 180ms ease;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .cell span {
+        display: block;
+        width: 100%;
+        height: 100%;
+        display: grid;
+        place-items: center;
+        transform: scale(0.3) rotate(-15deg);
+        opacity: 0;
+        transition: transform 220ms cubic-bezier(0.2, 1.2, 0.2, 1), opacity 220ms;
+        user-select: none;
+      }
+
+      .cell::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.18), transparent 42%);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .cell:hover:not(:disabled) {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        border-color: rgba(255, 255, 255, 0.45);
+      }
+
+      .cell[data-value='X'],
+      .cell[data-value='O'] {
+        cursor: default;
+      }
+
+      .cell[data-value='X'] span {
+        color: var(--x);
+        text-shadow: 0 0 18px rgba(255, 92, 168, 0.8);
+      }
+
+      .cell[data-value='O'] span {
+        color: var(--o);
+        text-shadow: 0 0 18px rgba(80, 240, 247, 0.8);
+      }
+
+      .cell.revealed span {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+      }
+
+      .cell.winner {
+        border-color: rgba(255, 255, 255, 0.8);
+        box-shadow:
+          0 0 0 4px rgba(255, 255, 255, 0.12),
+          0 14px 36px rgba(255, 255, 255, 0.2);
+      }
+
+      .cell.winner[data-value='X'] {
+        background: linear-gradient(180deg, rgba(255, 92, 168, 0.25), rgba(255, 92, 168, 0.03));
+      }
+
+      .cell.winner[data-value='O'] {
+        background: linear-gradient(180deg, rgba(80, 240, 247, 0.25), rgba(80, 240, 247, 0.03));
+      }
+
+      .cell.steal {
+        animation: buzz 280ms ease-in-out;
+      }
+
+      .controls {
+        margin-top: 1rem;
+        display: grid;
+        gap: 0.6rem;
+      }
+
+      .actions {
+        display: grid;
+        gap: 0.6rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .action {
+        border: none;
+        border-radius: 999px;
+        padding: 0.8rem 1rem;
+        font-family: 'Righteous', cursive;
+        font-size: 0.95rem;
+        color: #fff;
+        background: var(--button);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        cursor: pointer;
+        transition: transform 120ms ease, border-color 120ms ease;
+      }
+
+      .action:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255, 255, 255, 0.5);
+      }
+
+      .action:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+
+      .power {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.6rem;
+      }
+
+      .power button {
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: linear-gradient(140deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+      }
+
+      .power .armed {
+        border-color: #fff;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+      }
+
+      .powered::after {
+        content: 'ACTIVE';
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        font-size: 0.58rem;
+        letter-spacing: 0.2em;
+        opacity: 0.7;
+        font-family: 'Righteous', cursive;
+      }
+
+      .footer {
+        font-size: 0.8rem;
+        text-align: center;
+        margin-top: 0.8rem;
+        opacity: 0.8;
+      }
+
+      #confetti {
+        pointer-events: none;
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      .confetti-piece {
+        position: absolute;
+        top: -15px;
+        width: 10px;
+        height: 12px;
+        border-radius: 4px;
+        animation: fall 1.6s linear forwards;
+      }
+
+      @keyframes fall {
+        0% {
+          transform: translateY(-20px) rotate(0deg);
+          opacity: 1;
+        }
+
+        100% {
+          transform: translateY(110vh) rotate(360deg);
+          opacity: 0;
+        }
+      }
+
+      @keyframes buzz {
+        0% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-4px);
+        }
+        50% {
+          transform: translateX(4px);
+        }
+        75% {
+          transform: translateX(-4px);
+        }
+        100% {
+          transform: translateX(0);
+        }
+      }
+
+      @media (max-width: 620px) {
+        body {
+          padding: 0.8rem;
+        }
+
+        .card {
+          border-radius: 18px;
+          padding: 0.85rem;
+        }
+
+        .scores,
+        .actions,
+        .power {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <header>
+          <h1>Turbo Tic-Tac-Toe</h1>
+          <p class="subtitle">A chaotic, animated showdown with one-time wildcards</p>
+        </header>
+
+        <section class="hud">
+          <div id="status" class="status">Tap a square to begin the chaos.</div>
+          <div class="scores">
+            <div class="pill">Round <strong id="roundCount">1</strong></div>
+            <div class="pill">X Wins <strong id="scoreX">0</strong></div>
+            <div class="pill">O Wins <strong id="scoreO">0</strong></div>
+            <div class="pill">Draws <strong id="scoreD">0</strong></div>
+            <div class="pill">Current Streak <strong id="streak">0</strong></div>
+            <div class="pill">Last Turn <strong id="currentTurn">X</strong></div>
+          </div>
+        </section>
+
+        <div id="board" class="board" aria-label="Tic Tac Toe board"></div>
+
+        <section class="controls">
+          <div class="actions">
+            <button id="newRound" class="action">Next Round</button>
+            <button id="reset" class="action">Reset Match</button>
+          </div>
+          <div class="power" aria-label="Power ups">
+            <button id="wildX" class="action">X Wildcard: 1</button>
+            <button id="wildO" class="action">O Wildcard: 1</button>
+          </div>
+        </section>
+
+        <p class="footer">Wildcards let the current player delete one random opponent mark and place a move in one step.</p>
+      </div>
+    </div>
+
+    <div id="confetti"></div>
+
+    <script>
+      const WIN_LINES = [
+        [0, 1, 2],
+        [3, 4, 5],
+        [6, 7, 8],
+        [0, 3, 6],
+        [1, 4, 7],
+        [2, 5, 8],
+        [0, 4, 8],
+        [2, 4, 6],
+      ];
+
+      const boardEl = document.getElementById('board');
+      const statusEl = document.getElementById('status');
+      const roundCountEl = document.getElementById('roundCount');
+      const scoreXEl = document.getElementById('scoreX');
+      const scoreOEl = document.getElementById('scoreO');
+      const scoreDEl = document.getElementById('scoreD');
+      const streakEl = document.getElementById('streak');
+      const turnEl = document.getElementById('currentTurn');
+      const newRoundBtn = document.getElementById('newRound');
+      const resetBtn = document.getElementById('reset');
+      const wildXBtn = document.getElementById('wildX');
+      const wildOBtn = document.getElementById('wildO');
+      const confettiLayer = document.getElementById('confetti');
+
+      const statusLines = [
+        'Turbo mode online. Choose your destiny.',
+        'Keep it fresh. Drop a symbol and shake things up.',
+        'A wildcard appears in the next move if you dare.',
+        'No pressure. You can still become legend.',
+      ];
+
+      const state = {
+        board: Array(9).fill(null),
+        turn: 'X',
+        winner: null,
+        winnerLine: [],
+        gameOver: false,
+        round: 1,
+        scores: {
+          X: 0,
+          O: 0,
+          D: 0,
+        },
+        streak: 0,
+        lastWinner: null,
+        wildcards: {
+          X: 1,
+          O: 1,
+        },
+        pendingWildcard: null,
+      };
+
+      const cells = [];
+      const turnPhrase = {
+        X: [
+          'Dragon breath on cell',
+          'X is locking the grid',
+          'Strike and flash',
+        ],
+        O: [
+          'Starwave ready',
+          'O is mapping the board',
+          'Pulse incoming',
+        ],
+      };
+
+      function buildBoard() {
+        for (let i = 0; i < 9; i++) {
+          const button = document.createElement('button');
+          button.className = 'cell';
+          button.type = 'button';
+          button.dataset.index = String(i);
+          button.dataset.value = '';
+          const mark = document.createElement('span');
+          mark.textContent = '';
+          button.appendChild(mark);
+          button.addEventListener('click', () => makeMove(i));
+          boardEl.appendChild(button);
+          cells.push(button);
+        }
+      }
+
+      function opponentOf(player) {
+        return player === 'X' ? 'O' : 'X';
+      }
+
+      function updateScores() {
+        roundCountEl.textContent = String(state.round);
+        scoreXEl.textContent = String(state.scores.X);
+        scoreOEl.textContent = String(state.scores.O);
+        scoreDEl.textContent = String(state.scores.D);
+        streakEl.textContent = String(state.streak);
+        turnEl.textContent = state.turn;
+      }
+
+      function randomFrom(array) {
+        return array[Math.floor(Math.random() * array.length)];
+      }
+
+      function setCell(index, player) {
+        const button = cells[index];
+        state.board[index] = player;
+        button.dataset.value = player;
+        const mark = button.querySelector('span');
+        mark.textContent = player;
+        button.classList.add('revealed');
+      }
+
+      function clearCell(index) {
+        const button = cells[index];
+        state.board[index] = null;
+        button.dataset.value = '';
+        button.querySelector('span').textContent = '';
+        button.classList.remove('revealed', 'winner', 'steal');
+      }
+
+      function resetVisualBoard() {
+        for (let i = 0; i < 9; i++) {
+          clearCell(i);
+        }
+      }
+
+      function render() {
+        for (let i = 0; i < 9; i++) {
+          const button = cells[i];
+          const value = state.board[i];
+          button.classList.remove('revealed', 'winner', 'steal');
+          if (value) {
+            button.dataset.value = value;
+            button.querySelector('span').textContent = value;
+            button.classList.add('revealed');
+          } else {
+            button.dataset.value = '';
+            button.querySelector('span').textContent = '';
+            button.disabled = false;
+          }
+          if (state.winnerLine.includes(i)) {
+            button.classList.add('winner');
+          }
+          if (state.gameOver) {
+            button.disabled = true;
+          } else {
+            button.disabled = Boolean(state.board[i]);
+          }
+        }
+
+        const statusPieces = [];
+        if (state.gameOver && state.winner) {
+          statusPieces.push(`Round ${state.round} winner: ${state.winner}!`);
+          statusPieces.push(`Symbolic combo streak: ${state.streak}`);
+        } else if (state.gameOver) {
+          statusPieces.push('Board full. Nobody took the crown this round.');
+        } else if (state.pendingWildcard) {
+          statusPieces.push(`${state.pendingWildcard} has a wildcard armed. Click an empty square to strike.`);
+        } else {
+          const phrase = randomFrom(turnPhrase[state.turn]);
+          statusPieces.push(`${phrase}. ${state.turn}, drop it now.`);
+        }
+
+        if (statusPieces.length === 0) {
+          statusPieces.push(randomFrom(statusLines));
+        }
+        statusEl.textContent = statusPieces[0];
+
+        wildXBtn.textContent = `X Wildcard: ${state.wildcards.X}`;
+        wildOBtn.textContent = `O Wildcard: ${state.wildcards.O}`;
+
+        wildXBtn.disabled = state.gameOver || state.turn !== 'X' || !state.wildcards.X;
+        wildOBtn.disabled = state.gameOver || state.turn !== 'O' || !state.wildcards.O;
+        wildXBtn.classList.toggle('armed', state.pendingWildcard === 'X');
+        wildOBtn.classList.toggle('armed', state.pendingWildcard === 'O');
+        newRoundBtn.disabled = !state.gameOver;
+
+        updateScores();
+      }
+
+      function checkWinner() {
+        for (const line of WIN_LINES) {
+          const [a, b, c] = line;
+          if (
+            state.board[a] &&
+            state.board[a] === state.board[b] &&
+            state.board[a] === state.board[c]
+          ) {
+            return { winner: state.board[a], line };
+          }
+        }
+        if (state.board.every(Boolean)) {
+          return { winner: null, line: [] };
+        }
+        return null;
+      }
+
+      function setWinner(result) {
+        state.gameOver = true;
+        if (result.winner) {
+          state.winner = result.winner;
+          state.winnerLine = result.line;
+          state.scores[result.winner] += 1;
+          state.streak = state.lastWinner === result.winner ? state.streak + 1 : 1;
+          state.lastWinner = result.winner;
+          burstConfetti();
+          launchPulse(result.line);
+        } else {
+          state.winner = null;
+          state.winnerLine = [];
+          state.scores.D += 1;
+          state.streak = 0;
+          state.lastWinner = null;
+        }
+      }
+
+      function launchPulse(line) {
+        for (const idx of line) {
+          cells[idx].classList.add('winner');
+        }
+      }
+
+      function burstConfetti() {
+        const count = 40;
+        for (let i = 0; i < count; i++) {
+          const piece = document.createElement('span');
+          piece.className = 'confetti-piece';
+          piece.style.left = `${Math.random() * 100}%`;
+          piece.style.background = `hsl(${Math.random() * 360}, 95%, 70%)`;
+          piece.style.width = `${5 + Math.random() * 10}px`;
+          piece.style.height = `${8 + Math.random() * 14}px`;
+          piece.style.opacity = 0.95;
+          piece.style.animationDuration = `${900 + Math.random() * 1100}ms`;
+          piece.style.animationDelay = `${Math.random() * 100}ms`;
+          confettiLayer.appendChild(piece);
+          piece.addEventListener('animationend', () => piece.remove());
+        }
+      }
+
+      function applyWildcard(player, index) {
+        const opponent = opponentOf(player);
+        const opponents = [];
+        for (let i = 0; i < state.board.length; i++) {
+          if (state.board[i] === opponent) {
+            opponents.push(i);
+          }
+        }
+
+        setCell(index, player);
+        if (opponents.length > 0) {
+          const stolen = randomFrom(opponents);
+          clearCell(stolen);
+          cells[stolen].classList.add('steal');
+        }
+        state.wildcards[player] = 0;
+        state.pendingWildcard = null;
+      }
+
+      function makeMove(index) {
+        if (state.gameOver) {
+          return;
+        }
+        if (state.board[index]) {
+          return;
+        }
+
+        if (state.pendingWildcard === state.turn) {
+          applyWildcard(state.turn, index);
+        } else {
+          setCell(index, state.turn);
+        }
+
+        const result = checkWinner();
+        if (result) {
+          setWinner(result);
+          render();
+          return;
+        }
+
+        state.turn = opponentOf(state.turn);
+        render();
+      }
+
+      function startRound() {
+        state.board = Array(9).fill(null);
+        state.turn = 'X';
+        state.gameOver = false;
+        state.winner = null;
+        state.winnerLine = [];
+        state.pendingWildcard = null;
+        state.wildcards = { X: 1, O: 1 };
+        state.round += 1;
+        resetVisualBoard();
+        statusEl.textContent = randomFrom(statusLines);
+        render();
+      }
+
+      function resetMatch() {
+        state.round = 0;
+        state.scores = { X: 0, O: 0, D: 0 };
+        state.streak = 0;
+        state.lastWinner = null;
+        startRound();
+      }
+
+      function toggleWildcard(player) {
+        if (state.gameOver || state.turn !== player || !state.wildcards[player]) {
+          return;
+        }
+        state.pendingWildcard = state.pendingWildcard === player ? null : player;
+        render();
+      }
+
+      function wireControls() {
+        newRoundBtn.addEventListener('click', startRound);
+        resetBtn.addEventListener('click', resetMatch);
+        wildXBtn.addEventListener('click', () => toggleWildcard('X'));
+        wildOBtn.addEventListener('click', () => toggleWildcard('O'));
+      }
+
+      function init() {
+        buildBoard();
+        wireControls();
+        render();
+      }
+
+      init();
+    </script>
+  </body>
+</html>
